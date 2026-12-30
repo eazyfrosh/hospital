@@ -1,0 +1,51 @@
+# Alderwell Hospital
+
+Single-hospital development project. Use fictional data only. The credentials-free preview has shared, selectable test identities. Never expose demo mode as a real service. No live hospital, staff credentials, fees, emergency numbers, facilities or results have been verified.
+
+## Try it
+
+Use **Patient Portal** on the homepage. Pick Patient, Doctor, Super Administrator or expand Other staff and doctors. Use Sign out to switch roles. Updates persist across sessions. A newly booked cardiology visit is visible to the first doctor and to administration. The demo payment action records a simulation and never collects card details.
+
+1. Try Find a Doctor, filter by language, open a profile and book. Enter a fictional phone number such as 555 0100.
+2. Under Appointments, change or cancel a future visit. The status of the old entry remains visible.
+3. Sign in as the relevant doctor. Use Records to write a synthetic visit summary, or request a test in Laboratory. The assigned technician can submit a result. The ordering doctor must release it before it appears to the patient.
+4. Under Super Administrator, open Website. Edit a headline, save the draft, verify the public homepage is unchanged, then publish. The sections field accepts specialties, about, doctors, facilities, locations, articles and faq. Navigation labels are ordered and separated with a vertical bar. Doctors controls medical profile content, fees, availability, approval policy and days off. The site uses the Africa/Lagos clock and NGN initially. The contact numbers are fictional examples.
+
+## Local Next.js
+
+Use Node.js 24 and npm. From the project root run `npm ci`, copy `.env.example` to `.env.local` and run `npm run dev`. Open http://localhost:3000. The example explicitly selects demo mode. If changing port or host, update APP_ORIGIN to the matching origin without a trailing slash. The demo stores its synthetic data in alderwell.sqlite using an immediate transaction. For a fresh run, stop the server and set SQLITE_PATH to an unused local filename. Keep every SQLite file and local secret outside version control.
+
+- `npm run lint`, `npm run typecheck` and `npm test` check code and business rules.
+- For the separate browser suite, install Playwright Chromium with `npx playwright install chromium`. Start the demo locally. In a second shell run `npm run test:e2e`. TEST_URL may point to a different isolated demo. Never target a production instance. This suite writes test appointments.
+- `npm run build` creates the Next.js build. This distribution contains the stand-alone Next.js project. The hosted preview uses a separate Worker. `npm start` runs the Next.js server. The Worker is a separate React browser build with the same components, synthetic authentication and the shared domain rules. The managed preview uses a D1 database and drizzle/0000_hospital.sql with compare-and-swap revision checks. This compact storage adapter is for a small demo only. Do not serve its bundle as the Firebase application.
+- The initial implementation uses Next.js 16, React 19, strict TypeScript, Tailwind CSS 4, custom controls, Lucide, React Hook Form, Zod, Framer Motion, FullCalendar and Recharts. Local photos and fonts are in public. See PHOTOGRAPHY.md and the font licence files.
+
+## Configured staging
+
+Use a dedicated, access-controlled Firebase staging project with synthetic data. Configure email/password, verified email, allowed domains and Identity Platform TOTP MFA. Create Firestore and a private Storage bucket. Set HOSPITAL_MODE=firebase and APP_ORIGIN to an HTTPS staging origin. Supply the three NEXT_PUBLIC_FIREBASE_* web configuration values. Restrict the web key to the required domains and APIs. Keep all other values in server secrets. Use a dedicated service identity via Application Default Credentials or FIREBASE_SERVICE_ACCOUNT JSON, and set PRIVATE_BUCKET to the bucket name. Give the runtime only the access needed for its database, Auth checks, bucket objects and signed reads.
+
+Deploy the supplied Firebase rules and indexes with the Firebase CLI for your explicit staging project. Both rule sets deny direct client data access. Admin SDK operations run behind the server authorization layer. Do not enable public bucket reads. The media route publishes images intentionally to any visitor. Use only cleared publicity images. The report route uses an authenticated authorization check and a one-minute signed link. PDF uploads need a quarantine and malware-scanning service before real use.
+
+### Staff provisioning
+
+1. A trusted operator must verify employment, identity, role and clinical privileges outside this project. Use a separate staff-only Auth account. Register, verify its email, then use Set up authenticator on the sign-in form before signing into the hospital. Never share enrollment keys. Existing patient identities cannot be promoted by the script.
+2. From a trusted operator environment set STAFF_UID, STAFF_EMAIL and STAFF_ROLE alongside the server settings. Use the matching Firebase UID and verified email. Bootstrap with the role `Super Administrator`. Run `node scripts/provision.mjs` with those variables injected. The script requires a verified account with TOTP, checks for an existing user, and writes an audit entry. Sign in with MFA. Remove provisioning privileges after use.
+3. For a doctor, first add a profile via Doctors. Create the matching Firebase Auth account with that exact profile ID as UID using the Admin SDK in an authorized provisioning environment. Complete email verification and authenticator enrollment, then provision using the Doctor role. Staff permissions and enabled status are checked server-side. Deactivate staff in the portal and revoke their Firebase sessions during offboarding.
+
+### Provider connections
+
+- Paystack is restricted to test secrets. Set PAYSTACK_SECRET, PAYSTACK_WEBHOOK_SECRET and APP_ORIGIN. Register the HTTPS /api/webhook endpoint with timestamped Paystack-Signature signing enabled. Checkout opens the hosted provider page. The return URL never settles an invoice. The server checks the signature, provider verification, reference, amount and currency. Duplicate receipts are idempotent. The scheduler can hold a slot for 10 minutes. Late payments are flagged for refund review. Real refunds require an operator at the provider. Reconcile unmatched/duplicate payments and expired checkouts before considering any live integration.
+- For notification testing use RESEND_KEY, FROM_EMAIL and/or an approved HTTPS SMS_ENDPOINT accepting JSON fields to and text, bearer SMS_KEY and an Idempotency-Key header. Restrict to sandbox recipients. Use CRON_SECRET and schedule a server call to /api/reminders with a bearer token. This queues next-day reminders and drains up to ten opted-in notifications per run. In-app notices work independently. Email and SMS contain a generic portal link only. Delivery failure handling, opt-out suppression and provider callbacks need operational testing.
+- Video sessions use a clinician-supplied HTTPS meeting link tied to a confirmed virtual appointment. The app has no embedded video transport. The conferencing provider must enforce room access and expiration separately. Do not paste reusable or public meeting URLs.
+- For a Vercel staging deployment, import the Next.js root, use Node 24, install with npm ci and set the build command to `npx next build --webpack`. Set all staging variables in the correct environment and use a dedicated project and domain per hospital. Keep preview protection enabled. Never set demo mode on a live deployment. Only enable PUBLISH_VERIFIED_DIRECTORY=yes after independently verifying the directory, institutional details and consent for public listings.
+
+## Architecture and release boundaries
+
+The App Router catch-all serves public pages and the private portal shell. Public SSR returns published settings, enabled clinicians and availability. No private documents are rendered into public HTML. The browser refreshes calendars every 15 seconds. The server recomputes availability at commit. It checks local weekday, opening hours, holidays, visit length, conflicts and reservations. Each Firestore slot is protected by a deterministic clinician/date/quarter-hour document. Change time zone and currency before taking bookings, then keep them stable.
+
+Firestore uses websiteSettings/current for the published site and draft including departments, locations, articles and FAQs. Users contains patients and staff roles. Doctors includes weekly availability. Appointments, appointmentSlots, invoices, sessions, events and audit hold scheduling, accounting and operations. Typed entries hold versioned clinical records, prescriptions, labs, messages, inventory and ward activity. Transactions currently hydrate collections for private operations and write changes. This single-hospital staging model needs scoped queries, pagination, immutable audit retention, independent payment/refund and consent ledgers, and load tests before scale. There is no multi-tenant isolation layer. Use isolated deployments.
+
+Security and operational review remain mandatory before use with patients. Replace every sample page, privacy statement, synthetic record, image, qualification, fee and contact. Validate all integrations end to end. Review consent and retention by data class, implement deletion and legal holds, use a shared rate limiter and security monitoring, replace inline script allowances with nonces, check all file handling, validate time zones and access expiry, and audit appointment assignment, medication and dispensing workflows with clinical personnel. Confirm vendor agreements, hosting regions, encryption, independent security testing, accessibility testing, regulatory applicability and incident response. No HIPAA, GDPR or NDPA compliance is claimed.
+
+Before go-live establish encrypted Firestore exports and point-in-time recovery, private object versioning, and separate access-controlled backup storage with an approved retention period. Test restoring into an isolated project, reconcile slot locks and payments against provider records, invalidate sessions, and check audit and attachment access before cutover. No automated backup schedule, external monitoring or recovery drill is active in this demo.
+

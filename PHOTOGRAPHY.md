@@ -1,0 +1,24 @@
+# Photography credits
+- 2.webp — https://images.unsplash.com/photo-1612349317150-e413f6a5b16d
+- 4.webp — https://images.unsplash.com/photo-1594824476967-48c8b964273f
+- 5.webp — https://images.unsplash.com/photo-1622253692010-333f2da6031d
+- 6.webp — https://images.unsplash.com/photo-1584982751601-97dcc096659c
+- 7.webp — https://images.unsplash.com/photo-1576091160399-112ba8d25d1d
+- 8.webp — https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d
+- 9.webp — https://images.unsplash.com/photo-1586773860418-d37222d8fce3
+- 11.webp — https://images.unsplash.com/photo-1538108149393-fbbd81895907
+- 12.webp — https://images.unsplash.com/photo-1579684385127-1ef15d508118
+- 13.webp — https://images.unsplash.com/photo-1551190822-a9333d879b1f
+- 14.webp — https://images.unsplash.com/photo-1582719471384-894fbb16e074
+- 15.webp — https://images.unsplash.com/photo-1579154204601-01588f351e67
+- 16.webp — https://images.unsplash.com/photo-1511174511562-5f7f18b874f8
+- 19.webp — https://images.unsplash.com/photo-1530497610245-94d3c16cda28
+- 23.webp — https://images.unsplash.com/photo-1631217868264-e5b90bb7e133
+- 25.webp — https://images.unsplash.com/photo-1584515933487-779824d29309
+- 28.webp — https://images.unsplash.com/photo-1532938911079-1b06ac7ceec7
+- 29.webp — https://images.unsplash.com/photo-1551076805-e1869033e561
+- 30.webp — https://images.unsplash.com/photo-1516841273335-e39b37888115
+- 31.webp — https://images.unsplash.com/photo-1530026405186-ed1f139313f8
+- 32.webp — https://images.unsplash.com/photo-1576086213369-97a306d36557
+- 34.webp — https://images.unsplash.com/photo-1559757148-5c350d0d3c56
+Unsplash stock images are illustrative. The banner and studio portraits are AI-generated. All staff identities are fictional. Replace with approved materials before use.
