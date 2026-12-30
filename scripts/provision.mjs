@@ -1,4 +1,4 @@
-import { initializeApp, cert, applicationDefault } from "firebase-admin/app";
+import { adminApp } from "../lib/firebaseAdmin.mjs";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { randomUUID } from "node:crypto";
@@ -6,7 +6,6 @@ const {
   STAFF_UID: id,
   STAFF_ROLE: role,
   STAFF_EMAIL: email,
-  FIREBASE_SERVICE_ACCOUNT: key,
   HOSPITAL_MODE,
 } = process.env;
 if (
@@ -28,9 +27,7 @@ if (
   throw Error(
     "Set the verified Firebase UID, account email and allowed staff role in the staging environment.",
   );
-const app = initializeApp({
-  credential: key ? cert(JSON.parse(key)) : applicationDefault(),
-});
+const app = adminApp();
 const auth = getAuth(app),
   fs = getFirestore(app);
 const u = await auth.getUser(id);

@@ -1,6 +1,7 @@
 // Read-only deployment checks. Never log keys, account details or patient data.
-import { firebase, readPublic } from "../lib/storage";
-import { deleteApp } from "firebase-admin/app";
+import { readPublic } from "../lib/storage";
+import { adminApp } from "../lib/firebaseAdmin.mjs";
+import { deleteApp, type App } from "firebase-admin/app";
 
 const env = process.env;
 const active = env.HOSPITAL_MODE === "firebase";
@@ -58,6 +59,72 @@ async function checkWeb() {
     );
   else console.log("Firebase Auth recognizes the site domain.");
 }
+// Only report service availability. Avoid logging API response bodies or tokens.
+async function inspect(app: App) {
+  const token = (await app.options.credential!.getAccessToken()).access_token;
+  const project = encodeURIComponent(app.options.projectId!);
+  console.log("Firebase Admin credential accepted.");
+  async function probe(label: string, url: string) {
+    const res = await fetch(url, {
+      headers: { Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(10000),
+      redirect: "error",
+    }).catch(() => null);
+    if (!res?.ok) {
+      console.warn(
+        "Firebase " + label + " check: " + (res?.status ?? "unavailable"),
+      );
+      return;
+    }
+    return res.json();
+  }
+  const [db, auth, bucket] = await Promise.all([
+    probe(
+      "database",
+      "https://firestore.googleapis.com/v1/projects/" +
+        project +
+        "/databases/(default)",
+    ),
+    probe(
+      "sign-in settings",
+      "https://identitytoolkit.googleapis.com/admin/v2/projects/" +
+        project +
+        "/config",
+    ),
+    app.options.storageBucket &&
+      probe(
+        "bucket",
+        "https://storage.googleapis.com/storage/v1/b/" +
+          encodeURIComponent(app.options.storageBucket) +
+          "?fields=name",
+      ),
+  ]);
+  if (db)
+    console.log(
+      "Firebase default database:",
+      db.databaseEdition || "unspecified",
+      db.type,
+    );
+  if (bucket) console.log("Firebase bucket found.");
+  if (auth) {
+    console.log(
+      "Firebase email/password sign-in:",
+      auth.signIn?.email?.enabled && auth.signIn.email.passwordRequired
+        ? "enabled"
+        : "disabled",
+    );
+    console.log(
+      "Firebase authenticator app:",
+      auth.mfa?.providerConfigs?.some(
+        (p: { totpProviderConfig?: unknown; state: string }) =>
+          p.totpProviderConfig && p.state === "ENABLED",
+      )
+        ? "enabled"
+        : "disabled",
+    );
+  }
+  return db;
+}
 async function check() {
   if (!active && !(env.VERCEL && env.NEXT_PUBLIC_FIREBASE_PROJECT_ID)) return;
   try {
@@ -69,12 +136,26 @@ async function check() {
     if (active)
       throw Error("Check Firebase Authentication and the web app settings.");
   }
-  if (!active) {
-    console.log("Hospital demo mode. No Firestore reads or writes.");
+  if (
+    !active &&
+    !(
+      env.private_key ||
+      env.FIREBASE_PRIVATE_KEY ||
+      env.FIREBASE_SERVICE_ACCOUNT
+    )
+  )
     return;
-  }
-  const app = await firebase();
+  const app = adminApp();
   try {
+    const db = await inspect(app);
+    if (!active) {
+      if (db?.type === "FIRESTORE_NATIVE") {
+        const { getFirestore } = await import("firebase-admin/firestore");
+        await getFirestore(app).doc("websiteSettings/current").get();
+        console.log("Firebase Firestore read passed in isolated build check.");
+      }
+      return;
+    }
     const view = await readPublic();
     if (!view.doctors.length)
       console.warn("The Firebase directory has no enabled doctors yet.");
@@ -83,9 +164,19 @@ async function check() {
     await deleteApp(app);
   }
 }
-check().catch(() => {
+check().catch((err) => {
+  const reason = err instanceof Error ? err.message : "";
+  if (
+    [
+      "Invalid Firebase private key format.",
+      "Firebase project configuration mismatch.",
+      "Incomplete Firebase service account.",
+      "Provide one Firebase credential format.",
+    ].includes(reason)
+  )
+    console.error(reason);
   console.error(
     "Firebase preflight failed. Verify the project, server identity and Firestore access before deployment.",
   );
-  process.exitCode = 1;
+  if (active) process.exitCode = 1;
 });

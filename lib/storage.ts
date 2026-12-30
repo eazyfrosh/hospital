@@ -8,6 +8,8 @@ export const browserDemo =
   (!mode &&
     (Boolean(process.env.VERCEL) || process.env.NODE_ENV === "production") &&
     !process.env.FIREBASE_SERVICE_ACCOUNT &&
+    !process.env.private_key &&
+    !process.env.FIREBASE_PRIVATE_KEY &&
     !process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) ||
   (mode === "demo" && Boolean(process.env.VERCEL));
 export const demo =
@@ -24,27 +26,8 @@ export const hasPay =
 export async function firebase() {
   if (demo || process.env.HOSPITAL_MODE !== "firebase")
     throw new Failure("Configure a hospital environment first.", 503);
-  const { initializeApp, getApps, cert, applicationDefault } =
-    await import("firebase-admin/app");
-  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
-  const account = process.env.FIREBASE_SERVICE_ACCOUNT
-    ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-    : undefined;
-  if (!projectId || (account && account.project_id !== projectId))
-    throw new Failure("Firebase project configuration mismatch.", 503);
-  const existing = getApps().find((app) => app.name === "[DEFAULT]");
-  if (existing && existing.options.projectId !== projectId)
-    throw new Failure("Firebase project configuration mismatch.", 503);
-  return (
-    existing ||
-    initializeApp({
-      projectId,
-      credential: account ? cert(account) : applicationDefault(),
-      storageBucket:
-        process.env.PRIVATE_BUCKET ||
-        process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-    })
-  );
+  const { adminApp } = await import("./firebaseAdmin.mjs");
+  return adminApp();
 }
 const tables = [
   "doctors",
