@@ -1,4 +1,4 @@
-// Read-only deployment checks. Never log keys, account details or patient data.
+// Deployment checks. Auth domain setup requires a one-commit opt-in. Never log keys, account details or patient data.
 import { readPublic } from "../lib/storage";
 import { adminApp } from "../lib/firebaseAdmin.mjs";
 import { deleteApp, type App } from "firebase-admin/app";
@@ -107,11 +107,39 @@ async function inspect(app: App) {
     );
   if (bucket) console.log("Firebase bucket found.");
   if (auth) {
+    // Add only the verified production hostname on a deliberately selected build.
+    const host = new URL(env.APP_ORIGIN!).hostname;
+    if (
+      env.VERCEL_ENV === "production" &&
+      env.VERCEL_GIT_COMMIT_SHA &&
+      env.FIREBASE_DOMAIN_SETUP === host + "@" + env.VERCEL_GIT_COMMIT_SHA &&
+      Array.isArray(auth.authorizedDomains) &&
+      !auth.authorizedDomains.includes(host)
+    ) {
+      const result = await fetch(
+        "https://identitytoolkit.googleapis.com/admin/v2/projects/" +
+          project +
+          "/config?updateMask=authorizedDomains",
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            authorizedDomains: [...auth.authorizedDomains, host],
+          }),
+          signal: AbortSignal.timeout(10000),
+          redirect: "error",
+        },
+      );
+      if (result.ok && (await result.json()).authorizedDomains?.includes(host))
+        console.log("Firebase added the production domain.");
+      else console.warn("Firebase domain setup failed:", result.status);
+    }
     console.log(
       "Firebase email/password sign-in:",
-      auth.signIn?.email?.enabled && auth.signIn.email.passwordRequired
-        ? "enabled"
-        : "disabled",
+      auth.signIn?.email?.enabled ? "enabled" : "disabled",
     );
     console.log(
       "Firebase authenticator app:",
@@ -122,6 +150,26 @@ async function inspect(app: App) {
         ? "enabled"
         : "disabled",
     );
+  }
+  if (db?.type === "FIRESTORE_NATIVE") {
+    const { getSecurityRules } = await import("firebase-admin/security-rules");
+    const rules = await getSecurityRules(app)
+      .getFirestoreRuleset()
+      .catch(() => null);
+    const source = rules?.source
+      .map((f) => f.content.replace(/\/\/[^\n]*/g, ""))
+      .join(" ");
+    const grants = source?.match(/\ballow\b[^;]*;/g);
+    console.log(
+      "Firebase client rules:",
+      !rules
+        ? "unavailable to service account"
+        : grants?.length && grants.every((g) => /:\s*if\s+false\s*;/.test(g))
+          ? "deny direct access"
+          : "review required",
+    );
+    if (active && rules && !grants?.every((g) => /:\s*if\s+false\s*;/.test(g)))
+      throw Error("Review deployed Firestore rules before activation.");
   }
   return db;
 }

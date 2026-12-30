@@ -32,7 +32,12 @@ export async function generateMetadata({ params }: P) {
     icons: { icon: s.logo },
     alternates: { canonical },
     openGraph: { title, description: s.seo },
-    robots: { index: !demo && !["portal", "appointment"].includes(path[0]) },
+    robots: {
+      index:
+        !demo &&
+        process.env.NEXT_PUBLIC_HOSPITAL_STAGING !== "true" &&
+        !["portal", "appointment"].includes(path[0]),
+    },
   };
 }
 export default async function Page({ params }: P) {

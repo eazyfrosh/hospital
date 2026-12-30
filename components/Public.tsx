@@ -121,7 +121,13 @@ export function Header({ v, path }: { v: View; path: string }) {
             <Phone />
             {s.phone}
           </a>
-          <small className="demo">{v.demo ? "Demo hospital" : ""}</small>
+          <small className="demo">
+            {v.demo
+              ? "Demo hospital"
+              : process.env.NEXT_PUBLIC_HOSPITAL_STAGING === "true"
+                ? "Test hospital"
+                : ""}
+          </small>
           <a href="/locations">
             <MapPin />
             Locations
@@ -406,6 +412,7 @@ export function Home({ v }: { v: View }) {
               </section>
             );
           case "doctors":
+            if (!v.doctors.length) return null;
             return (
               <section key={section} className="wrap block">
                 <div className="title">
@@ -663,7 +670,11 @@ export function Directory({
       {docs.length ? (
         <Cards docs={docs} v={v} />
       ) : (
-        <p>No matches. Select All to reset the filters.</p>
+        <p>
+          {v.doctors.length
+            ? "No matches. Select All to reset the filters."
+            : "The doctor directory is being set up. No appointments are available yet."}
+        </p>
       )}
     </>
   );

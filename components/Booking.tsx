@@ -61,6 +61,19 @@ export default function Booking({ v, send, query }: Props) {
     ),
   ];
   const phases = ["Care team", "Date & time", "Patient details", "Review"];
+  if (!v.doctors.some((d) => d.enabled) && !result)
+    return (
+      <section className="wrap block">
+        <h1>Book an appointment</h1>
+        <p>
+          Booking will open when the hospital publishes its first doctor
+          profile.
+        </p>
+        <a className="btn" href="/portal">
+          Patient Portal
+        </a>
+      </section>
+    );
   if (result)
     return (
       <section className="tint block">

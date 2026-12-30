@@ -103,6 +103,12 @@ export function Access({ v, send }: { v: Props["v"]; send: Props["send"] }) {
       })}
     >
       <h2>{mode}</h2>
+      {process.env.NEXT_PUBLIC_HOSPITAL_STAGING === "true" && (
+        <p>
+          Test site. Use a test account and fictional details only. Changes are
+          saved.
+        </p>
+      )}
       {factor ? (
         <label>
           Authentication code
