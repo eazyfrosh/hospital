@@ -1,19 +1,20 @@
-import { firebase, demo } from "../../../lib/storage";
+import { z } from "zod";
+import { demo } from "../../../lib/storage";
+import { serveFile } from "../../../lib/files";
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ file: string }> },
 ) {
   const { file } = await params;
-  if (demo || !/^([0-9a-f-]{36})\.webp$/.test(file))
+  const id = file.slice(0, -5);
+  if (demo || !file.endsWith(".webp") || !z.uuid().safeParse(id).success)
     return new Response(null, { status: 404 });
-  const bucket = (await import("firebase-admin/storage"))
-    .getStorage(await firebase())
-    .bucket();
-  const [img] = await bucket.file("published/" + file).download();
-  return new Response(new Uint8Array(img), {
-    headers: {
-      "Content-Type": "image/webp",
-      "Cache-Control": "public,max-age=86400",
-    },
-  });
+  try {
+    return await serveFile("image", id);
+  } catch {
+    return new Response(null, {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
 }

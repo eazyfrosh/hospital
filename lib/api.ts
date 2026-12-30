@@ -18,7 +18,6 @@ export type Identity = {
   id: string;
   email: string;
   name: string;
-  mfa: boolean;
 };
 export type Env = {
   store: Store;
@@ -128,8 +127,9 @@ export function runAction(
           notify(db, me.id, "Welcome. Your portal account is ready.");
         }
         check(
-          me.role === "Patient" || identity.mfa,
-          "Staff sign-in requires a second factor.",
+          me.role === "Patient" ||
+            me.email.toLowerCase() === identity.email.toLowerCase(),
+          "Staff account email does not match.",
           403,
         );
       }
@@ -220,13 +220,5 @@ export async function handle(request: Request, env: Env) {
       console.warn("access denied", request.method, e.code);
     return error(e);
   }
-}
-export async function newIdentity(
-  id: string,
-  email: string,
-  name: string,
-  mfa: boolean,
-): Promise<Identity> {
-  return { id, email, name, mfa };
 }
 export type { User };

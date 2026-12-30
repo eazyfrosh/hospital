@@ -78,7 +78,7 @@ async function inspect(app: App) {
     }
     return res.json();
   }
-  const [db, auth, bucket] = await Promise.all([
+  const [db, auth] = await Promise.all([
     probe(
       "database",
       "https://firestore.googleapis.com/v1/projects/" +
@@ -91,13 +91,6 @@ async function inspect(app: App) {
         project +
         "/config",
     ),
-    app.options.storageBucket &&
-      probe(
-        "bucket",
-        "https://storage.googleapis.com/storage/v1/b/" +
-          encodeURIComponent(app.options.storageBucket) +
-          "?fields=name",
-      ),
   ]);
   if (db)
     console.log(
@@ -105,7 +98,6 @@ async function inspect(app: App) {
       db.databaseEdition || "unspecified",
       db.type,
     );
-  if (bucket) console.log("Firebase bucket found.");
   if (auth) {
     // Add only the verified production hostname on a deliberately selected build.
     const host = new URL(env.APP_ORIGIN!).hostname;
@@ -140,15 +132,6 @@ async function inspect(app: App) {
     console.log(
       "Firebase email/password sign-in:",
       auth.signIn?.email?.enabled ? "enabled" : "disabled",
-    );
-    console.log(
-      "Firebase authenticator app:",
-      auth.mfa?.providerConfigs?.some(
-        (p: { totpProviderConfig?: unknown; state: string }) =>
-          p.totpProviderConfig && p.state === "ENABLED",
-      )
-        ? "enabled"
-        : "disabled",
     );
   }
   if (db?.type === "FIRESTORE_NATIVE") {

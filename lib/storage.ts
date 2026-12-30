@@ -154,6 +154,5 @@ export async function identity(token: string) {
     id: info.uid,
     name: String(info.name || ""),
     email: info.email,
-    mfa: !!info.firebase.sign_in_second_factor,
   };
 }

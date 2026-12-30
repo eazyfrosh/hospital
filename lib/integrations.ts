@@ -12,7 +12,8 @@ import {
   uid,
 } from "./engine";
 import { actor, cookie, error, json, origin, rate } from "./api";
-import { store, demo, firebase, hasPay } from "./storage";
+import { store, demo, hasPay } from "./storage";
+import { saveFile, serveFile } from "./files";
 import { clock, isAdmin, plus } from "./model";
 const env = process.env;
 export function signature(raw: Buffer, header: string, key: string) {
@@ -213,9 +214,6 @@ export async function integrations(req: Request) {
       );
       return json({ url: data.authorization_url });
     }
-    const bucket = (await import("firebase-admin/storage"))
-      .getStorage(await firebase())
-      .bucket();
     if (!post) {
       check(name === "document");
       const file = await store((db) => {
@@ -229,13 +227,7 @@ export async function integrations(req: Request) {
         audit(db, user.id, "read attachment", e.id);
         return e.file;
       });
-      const [link] = await bucket.file("reports/" + file).getSignedUrl({
-        version: "v4",
-        action: "read",
-        expires: Date.now() + 60000,
-        responseDisposition: "attachment",
-      });
-      return Response.redirect(link);
+      return serveFile("report", file).catch(error);
     }
     check(
       Number(req.headers.get("content-length")) <= 4000000,
@@ -259,18 +251,14 @@ export async function integrations(req: Request) {
         .resize(2000, 1600, { fit: "inside", withoutEnlargement: true })
         .webp()
         .toBuffer();
-      await bucket
-        .file("published/" + id + ".webp")
-        .save(clean, { contentType: "image/webp" });
+      await saveFile("image", id, clean);
       return json({ path: "/media/" + id + ".webp" });
     }
     check(
       user.role === "Laboratory Technician" &&
         bytes.subarray(0, 5).toString() === "%PDF-",
     );
-    await bucket
-      .file("reports/" + id)
-      .save(bytes, { contentType: "application/pdf" });
+    await saveFile("report", id, bytes);
     return json({ id });
   } catch (e) {
     return error(e);

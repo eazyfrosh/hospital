@@ -5,13 +5,11 @@ import type { Props } from "./App";
 import { roles } from "../lib/model";
 export function Access({ v, send }: { v: Props["v"]; send: Props["send"] }) {
   const [mode, M] = useState("Sign in"),
-    [message, N] = useState(""),
-    [factor, F] = useState<(code: string) => Promise<string>>();
+    [message, N] = useState("");
   const { register, handleSubmit } = useForm<{
     email: string;
     password: string;
     name: string;
-    code: string;
   }>();
   if (v.demo)
     return (
@@ -70,25 +68,7 @@ export function Access({ v, send }: { v: Props["v"]; send: Props["send"] }) {
         N("");
         try {
           const { authenticate } = await import("../lib/clientAuth");
-          const result = factor
-            ? { token: await factor(values.code), enrollment: undefined }
-            : await authenticate(mode, values);
-          if (factor && !result.token) {
-            F(undefined);
-            M("Sign in");
-            N("Authenticator enrolled. Sign in with your new code.");
-            return;
-          }
-          if (result.factor) {
-            F(() => result.factor);
-            N(
-              result.enrollment
-                ? "Enter this setup key in a private authenticator app, then submit its code. " +
-                    result.enrollment
-                : "Enter the code from your authenticator.",
-            );
-            return;
-          }
+          const result = await authenticate(mode, values);
           if (result.token) {
             await send("login", { token: result.token, consent: true });
             return;
@@ -109,43 +89,34 @@ export function Access({ v, send }: { v: Props["v"]; send: Props["send"] }) {
           saved.
         </p>
       )}
-      {factor ? (
+      {mode === "Register" && (
         <label>
-          Authentication code
-          <input {...register("code")} required />
+          Full name
+          <input {...register("name")} required />
         </label>
-      ) : (
-        <>
-          {mode === "Register" && (
-            <label>
-              Full name
-              <input {...register("name")} required />
-            </label>
-          )}
-          <label>
-            Email
-            <input type="email" required {...register("email")} />
-          </label>
-          {mode !== "Reset password" && (
-            <label>
-              Password
-              <input
-                type="password"
-                required
-                minLength={10}
-                {...register("password")}
-              />
-            </label>
-          )}
-          <label>
-            <input type="checkbox" required />I agree to the{" "}
-            <a href="/privacy">privacy notice</a>.
-          </label>
-        </>
       )}
+      <label>
+        Email
+        <input type="email" required {...register("email")} />
+      </label>
+      {mode !== "Reset password" && (
+        <label>
+          Password
+          <input
+            type="password"
+            required
+            minLength={10}
+            {...register("password")}
+          />
+        </label>
+      )}
+      <label>
+        <input type="checkbox" required />I agree to the{" "}
+        <a href="/privacy">privacy notice</a>.
+      </label>
       {message && <p role="status">{message}</p>}
-      <button className="btn">{factor ? "Verify" : mode}</button>
-      {["Register", "Sign in", "Reset password", "Set up authenticator"]
+      <button className="btn">{mode}</button>
+      {["Register", "Sign in", "Reset password"]
         .filter((x) => x !== mode)
         .map((x) => (
           <button
@@ -154,7 +125,6 @@ export function Access({ v, send }: { v: Props["v"]; send: Props["send"] }) {
             onClick={() => {
               N("");
               M(x);
-              F(undefined);
             }}
           >
             {x}

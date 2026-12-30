@@ -31,15 +31,8 @@ const app = adminApp();
 const auth = getAuth(app),
   fs = getFirestore(app);
 const u = await auth.getUser(id);
-if (
-  u.disabled ||
-  u.email !== email ||
-  !u.emailVerified ||
-  !u.multiFactor?.enrolledFactors.some((x) => x.factorId === "totp")
-)
-  throw Error(
-    "Active account, matching verified email and TOTP enrollment required.",
-  );
+if (u.disabled || u.email !== email || !u.emailVerified)
+  throw Error("Active account and matching verified email required.");
 const date = new Date().toISOString(),
   event = randomUUID();
 await fs.runTransaction(async (tx) => {
