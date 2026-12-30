@@ -36,8 +36,19 @@ async function checkWeb() {
     throw Error("Firebase Auth configuration check failed (" + reason + ").");
   }
   const config = await response.json();
-  if (config.projectId !== project)
+  // Identity Toolkit may return the project number instead of its textual ID.
+  const appNumber =
+    env.NEXT_PUBLIC_FIREBASE_APP_ID?.match(/^1:([0-9]+):web:/)?.[1];
+  const matchesNumber =
+    appNumber &&
+    appNumber === env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID &&
+    appNumber === String(config.projectId);
+  if (config.projectId !== project && !matchesNumber)
     throw Error("Firebase web project mismatch.");
+  if (matchesNumber)
+    console.log(
+      "Firebase project number matches both the web app and messaging sender.",
+    );
   console.log(
     "Firebase Auth accepted the web configuration for the expected project.",
   );
