@@ -26,13 +26,23 @@ export async function firebase() {
     throw new Failure("Configure a hospital environment first.", 503);
   const { initializeApp, getApps, cert, applicationDefault } =
     await import("firebase-admin/app");
+  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  const account = process.env.FIREBASE_SERVICE_ACCOUNT
+    ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
+    : undefined;
+  if (!projectId || (account && account.project_id !== projectId))
+    throw new Failure("Firebase project configuration mismatch.", 503);
+  const existing = getApps().find((app) => app.name === "[DEFAULT]");
+  if (existing && existing.options.projectId !== projectId)
+    throw new Failure("Firebase project configuration mismatch.", 503);
   return (
-    getApps()[0] ||
+    existing ||
     initializeApp({
-      credential: process.env.FIREBASE_SERVICE_ACCOUNT
-        ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT))
-        : applicationDefault(),
-      storageBucket: process.env.PRIVATE_BUCKET,
+      projectId,
+      credential: account ? cert(account) : applicationDefault(),
+      storageBucket:
+        process.env.PRIVATE_BUCKET ||
+        process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
     })
   );
 }
