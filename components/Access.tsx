@@ -16,11 +16,13 @@ export function Access({ v, send }: { v: Props["v"]; send: Props["send"] }) {
   if (v.demo)
     return (
       <div className="panel login">
-        <div className="kicker">Private demonstration</div>
+        <div className="kicker">Hospital demonstration</div>
         <h2>Explore the portal</h2>
         <p>
-          Choose a test account. Use fictional details only. Demo profiles share
-          saved changes.
+          Choose a test account. Use fictional details only.{" "}
+          {v.browserDemo
+            ? "Changes stay in this tab."
+            : "Demo profiles share saved changes."}
         </p>
         {(
           [

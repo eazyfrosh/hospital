@@ -311,6 +311,7 @@ export type PublicData = {
   pay: boolean;
 };
 export type View = PublicData & {
+  browserDemo?: boolean;
   user?: User;
   users: User[];
   appointments: Appointment[];

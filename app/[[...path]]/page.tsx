@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import App from "../../components/App";
-import { readPublic, demo } from "../../lib/storage";
+import { readPublic, demo, browserDemo } from "../../lib/storage";
 
 import { resources, routes } from "../../lib/model";
 import { cache } from "react";
@@ -87,7 +87,7 @@ export default async function Page({ params }: P) {
           }}
         />
       )}
-      <App start={"/" + path.join("/")} initial={v} />
+      <App start={"/" + path.join("/")} initial={v} browserDemo={browserDemo} />
     </>
   );
 }

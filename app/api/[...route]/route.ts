@@ -1,5 +1,6 @@
 import { handle, json, error, rate } from "../../../lib/api";
 import {
+  browserDemo,
   store,
   identity,
   demo,
@@ -23,6 +24,8 @@ export async function GET(request: Request) {
       return error(e);
     }
   }
+  if (browserDemo)
+    return json({ error: "This demo runs in the browser only." }, 403);
   return (
     (await integrations(request)) ||
     handle(request, {

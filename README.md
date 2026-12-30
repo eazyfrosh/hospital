@@ -4,12 +4,18 @@ Single-hospital development project. Use fictional data only. The credentials-fr
 
 ## Try it
 
-Use **Patient Portal** on the homepage. Pick Patient, Doctor, Super Administrator or expand Other staff and doctors. Use Sign out to switch roles. Updates persist across sessions. A newly booked cardiology visit is visible to the first doctor and to administration. The demo payment action records a simulation and never collects card details.
+Use **Patient Portal** on the homepage. Pick Patient, Doctor, Super Administrator or expand Other staff and doctors. Use Sign out to switch roles. In the hosted demo, switch roles in the same tab to see changes. A newly booked cardiology visit is visible to the first doctor and to administration. The demo payment action records a simulation and never collects card details.
 
 1. Try Find a Doctor, filter by language, open a profile and book. Enter a fictional phone number such as 555 0100.
 2. Under Appointments, change or cancel a future visit. The status of the old entry remains visible.
 3. Sign in as the relevant doctor. Use Records to write a synthetic visit summary, or request a test in Laboratory. The assigned technician can submit a result. The ordering doctor must release it before it appears to the patient.
 4. Under Super Administrator, open Website. Edit a headline, save the draft, verify the public homepage is unchanged, then publish. The sections field accepts specialties, about, doctors, facilities, locations, articles and faq. Navigation labels are ordered and separated with a vertical bar. Doctors controls medical profile content, fees, availability, approval policy and days off. The site uses the Africa/Lagos clock and NGN initially. The contact numbers are fictional examples.
+
+## Preview on Vercel
+
+Import this repository at the root with the Next.js preset and the default build script. A fresh deployment with no hospital or Firebase settings runs a fictional demo. On Vercel, explicit `HOSPITAL_MODE=demo` also uses this preview. For an existing project, redeploy after changing environment variables. Do not copy the localhost origin to Vercel.
+
+The public pages render from sample data. Portal sign-in, simulated payments, bookings and edits run in the browser using session storage. Refreshing the tab keeps changes, closing it ends the demo. The server does not accept private requests or writes in this mode. Do not enter real patient details. Setting `HOSPITAL_MODE=firebase` selects the separate staging setup below. A Firebase error never activates the demo.
 
 ## Local Next.js
 

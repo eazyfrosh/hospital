@@ -13,9 +13,11 @@ export type Props = { v: View; send: Send; query: URLSearchParams };
 export default function App({
   start,
   initial,
+  browserDemo = false,
 }: {
   start: string;
   initial?: Partial<View>;
+  browserDemo?: boolean;
 }) {
   const [v, set] = useState<View>({ ...blank, ...initial }),
     [loaded, ready] = useState(false),
@@ -27,11 +29,13 @@ export default function App({
     report("");
     busy(true);
     try {
-      const r = await fetch("/api/" + action, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(x),
-      });
+      const r = browserDemo
+        ? (await import("../lib/preview")).preview(action, x)
+        : await fetch("/api/" + action, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(x),
+          });
       const data = await r.json();
       if (!r.ok) throw Error(data.error || "Could not save changes.");
       set(data.view);
@@ -52,13 +56,18 @@ export default function App({
     let first = true;
     const refresh = async () => {
       try {
-        const r = await fetch(
-          "/api/view" +
-            (path === "portal" || path === "appointment"
-              ? "?portal=" + (first ? "1" : "0")
-              : ""),
-          { cache: "no-store" },
-        );
+        const portal =
+          path === "portal" || path === "appointment"
+            ? first
+              ? "1"
+              : "0"
+            : null;
+        const r = browserDemo
+          ? (await import("../lib/preview")).preview("view", {}, portal)
+          : await fetch(
+              "/api/view" + (portal === null ? "" : "?portal=" + portal),
+              { cache: "no-store" },
+            );
         if (!r.ok) throw Error();
         const data = await r.json();
         if (alive) {
@@ -82,7 +91,7 @@ export default function App({
       alive = false;
       clearInterval(t);
     };
-  }, [path]);
+  }, [path, browserDemo]);
   const s = v.site,
     props = { v, send, query },
     privatePage = path === "portal";

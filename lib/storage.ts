@@ -1,11 +1,19 @@
 import { project, seed, State, Failure } from "./engine";
 import { busyTimes, clock, plus } from "./model";
 import type { Store } from "./api";
+// A fresh hosted install can preview the site without sharing a demo database.
+// Never switch a Firebase deployment to test accounts after a connection error.
+const mode = process.env.HOSPITAL_MODE;
+export const browserDemo =
+  (!mode &&
+    (Boolean(process.env.VERCEL) || process.env.NODE_ENV === "production") &&
+    !process.env.FIREBASE_SERVICE_ACCOUNT &&
+    !process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) ||
+  (mode === "demo" && Boolean(process.env.VERCEL));
 export const demo =
-  process.env.HOSPITAL_MODE === "demo" ||
-  (!process.env.HOSPITAL_MODE &&
-    !process.env.VERCEL &&
-    process.env.NODE_ENV !== "production");
+  browserDemo ||
+  mode === "demo" ||
+  (!mode && !process.env.VERCEL && process.env.NODE_ENV !== "production");
 export const hasPay =
   !demo &&
   Boolean(
@@ -39,6 +47,8 @@ const tables = [
   "events",
 ] as const;
 export const store: Store = async (fn) => {
+  if (browserDemo)
+    throw new Failure("This preview has no server database.", 503);
   if (demo) {
     const { DatabaseSync } = await import("node:sqlite");
     const sql = new DatabaseSync(process.env.SQLITE_PATH || "alderwell.sqlite");
@@ -115,6 +125,7 @@ export const store: Store = async (fn) => {
 };
 // Public requests never need records, messages, contact data, billing, or sessions.
 export async function readPublic() {
+  if (browserDemo) return project(seed(true), undefined, true, false);
   if (demo) return store((db) => project(db, undefined, true, false));
   const { getFirestore } = await import("firebase-admin/firestore"),
     fs = getFirestore(await firebase());
