@@ -165,7 +165,7 @@ export function ManageDoctors({ v, send }: Props) {
                 "Full name",
                 "Qualifications",
                 "Experience in years",
-                "Consultation fee",
+                "Consultation fee (USD)",
                 "Languages",
                 "Start hour (24-hour)",
                 "End hour (24-hour)",
@@ -176,6 +176,8 @@ export function ManageDoctors({ v, send }: Props) {
             }
             <input
               disabled={!admin && i < 4}
+              min={k === "fee" ? 0.01 : undefined}
+              step={k === "fee" ? 0.01 : undefined}
               required={k !== "holidays"}
               type={typeof d[k] === "number" ? "number" : "text"}
               value={d[k]}
@@ -362,14 +364,7 @@ export function CMS({ v, send }: Props) {
           <div className="formgrid">
             <label>
               Currency
-              <select
-                value={s.currency}
-                onChange={(e) => change({ currency: e.target.value })}
-              >
-                {["NGN", "USD", "GHS", "ZAR", "KES"].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
+              <input value="US Dollar (USD)" readOnly />
             </label>
             <label>
               IANA time zone

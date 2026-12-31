@@ -1,4 +1,4 @@
-import { project, seed, State, Failure } from "./engine";
+import { project, seed, State, Failure, normalizeCurrency } from "./engine";
 import { busyTimes, clock, plus } from "./model";
 import type { Store } from "./api";
 // A fresh hosted install can preview the site without sharing a demo database.
@@ -52,6 +52,7 @@ export const store: Store = async (fn) => {
       const stored = sql.prepare("SELECT data FROM hospital WHERE id=1").get();
       const db: State = stored ? JSON.parse(String(stored.data)) : seed(true),
         before = JSON.stringify(db);
+      normalizeCurrency(db, true);
       const result = fn(db),
         after = JSON.stringify(db);
       if (!stored || after !== before)
@@ -69,6 +70,7 @@ export const store: Store = async (fn) => {
       site = await tx.get(root);
     const db = seed(false);
     if (site.exists) Object.assign(db, site.data());
+    normalizeCurrency(db);
     const snapshots = await Promise.all(
       tables.map((t) => tx.get(fs.collection(t))),
     );
@@ -125,6 +127,7 @@ export async function readPublic() {
   const settings = await fs.doc("websiteSettings/current").get(),
     db = seed(false);
   if (settings.exists) db.site = settings.get("site");
+  normalizeCurrency(db);
   const today = clock(db.site.zone).slice(0, 10);
   const [doctors, visits] = await Promise.all([
     fs.collection("doctors").where("enabled", "==", true).get(),

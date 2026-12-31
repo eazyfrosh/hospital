@@ -1,5 +1,5 @@
 import { error, json, runAction } from "./api";
-import { seed, type State } from "./engine";
+import { seed, normalizeCurrency, type State } from "./engine";
 
 const key = "alderwell.demo.v1";
 type Snapshot = { db: State; token: string };
@@ -25,6 +25,7 @@ export function preview(
   }
   const { db, token } = snapshot;
   try {
+    normalizeCurrency(db, true);
     const { result, session } = runAction(
       db,
       { demo: true, pay: false },

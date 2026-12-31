@@ -1,9 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { seed, apply, project, cleanup, entry } from "../lib/engine";
+import {
+  seed,
+  apply,
+  project,
+  cleanup,
+  entry,
+  normalizeCurrency,
+} from "../lib/engine";
 import { signature, verified } from "../lib/integrations";
-import { days, slots } from "../lib/model";
+import { days, money, slots } from "../lib/model";
 import { handle } from "../lib/api";
 import { storage } from "./demo-store";
 import { DatabaseSync } from "node:sqlite";
@@ -222,4 +229,45 @@ test("clinical history and atomic allocation of beds", () => {
   assert.throws(() =>
     apply(db, nurse, "resource", { kind: "Admission", bed, patient: "p1" }),
   );
+});
+
+test("USD settings override stale drafts while issued invoice amounts stay intact", () => {
+  const { db } = fixture();
+  const admin = db.users.find((u) => u.role === "Super Administrator")!;
+  db.site.currency = "EUR";
+  db.draft = { ...db.site };
+  db.invoices[0].currency = "EUR";
+  const old = structuredClone(db.invoices[0]);
+  normalizeCurrency(db);
+  assert.equal(db.site.currency, "USD");
+  assert.equal(db.draft.currency, "USD");
+  assert.deepEqual(db.invoices[0], old);
+  assert.throws(() =>
+    apply(db, admin, "site", { site: { ...db.site, currency: "EUR" } }),
+  );
+});
+
+test("consultations, billing and payment verification use USD and exact cents", () => {
+  const { db, u, x, d } = fixture();
+  const admin = db.users.find((u) => u.role === "Super Administrator")!;
+  assert.equal(money(d.fee, db.site), "$20.00");
+  apply(db, admin, "doctor", { ...d, fee: 19.99 });
+  apply(db, u, "book", x);
+  assert.equal(db.invoices[0].currency, "USD");
+  assert.equal(db.invoices[0].amount, 19.99);
+  const invoice = { patient: u.id, title: "Sample", amount: 1.15 };
+  assert.throws(() =>
+    apply(db, admin, "invoice", { ...invoice, amount: 1.155 }),
+  );
+  apply(db, admin, "invoice", invoice);
+  const bill = db.invoices[0];
+  assert.equal(bill.currency, "USD");
+  bill.reference = "demo-cents";
+  verified(db, {
+    reference: bill.reference,
+    currency: "USD",
+    status: "success",
+    amount: 115,
+  });
+  assert.ok(bill.paidAt);
 });

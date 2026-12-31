@@ -107,6 +107,7 @@ export const topic = (
   description: string,
   image: number | string,
 ): Topic => ({ id, name, description, image: "/media/" + image + ".webp" });
+export const currency = "USD";
 export const defaultSite = {
   name: "Alderwell",
   logo: "/mark.svg",
@@ -129,7 +130,7 @@ export const defaultSite = {
   nav: "Home|Find a Doctor|Medical Services|Patients & Visitors|Locations|Health & Wellness|About Us|Contact",
   sections: "specialties,about,doctors,facilities,locations,articles,faq",
   zone: "Africa/Lagos",
-  currency: "NGN",
+  currency,
   open: 8,
   close: 18,
   prepay: false,
@@ -231,7 +232,7 @@ export const initialDoctors: Doctor[] = staffNames.map((name, i) => ({
     "English, Mandarin",
     "English, Yoruba",
   ][i % 5],
-  fee: 20000 + (i % 4) * 5000,
+  fee: 20 + (i % 4) * 5,
   duration: 30,
   start: 9,
   end: 16,
@@ -335,8 +336,9 @@ export const blank: View = {
 };
 export const label = (list: { id: string; name: string }[], id: string) =>
   list.find((x) => x.id === id)?.name || id;
-export const money = (fee: number, s: Site) =>
-  new Intl.NumberFormat("en", {
+export const cents = (amount: number) => Math.round(amount * 100);
+export const money = (fee: number, s: Pick<Site, "currency">) =>
+  new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: s.currency,
     maximumFractionDigits: 2,

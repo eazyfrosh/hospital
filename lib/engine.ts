@@ -10,6 +10,7 @@ import {
   View,
   busyTimes,
   clock,
+  currency,
   defaultSite,
   initialDoctors,
   isAdmin,
@@ -30,6 +31,23 @@ export type State = {
   sessions: { id: string; uid: string; expires: number }[];
   events: { id: string; uid: string; sent: boolean }[];
 };
+// Apply the hospital currency to saved settings, never to issued invoices.
+export function normalizeCurrency(db: State, demo = false) {
+  if (demo && db.site.currency !== currency) {
+    // Only the fictional preview used these four hardcoded sample prices.
+    const sample = (fee: number) =>
+      [20000, 25000, 30000, 35000].includes(fee) ? fee / 1000 : fee;
+    for (const doctor of db.doctors) doctor.fee = sample(doctor.fee);
+    for (const visit of db.appointments) visit.fee = sample(visit.fee);
+    for (const bill of db.invoices) {
+      if (bill.currency === currency) continue;
+      bill.amount = sample(bill.amount);
+      bill.currency = currency;
+    }
+  }
+  db.site.currency = currency;
+  if (db.draft) db.draft.currency = currency;
+}
 export const uid = () => crypto.randomUUID();
 export const stamp = () => new Date().toISOString();
 export class Failure extends Error {
@@ -57,7 +75,7 @@ const topic = z.object({
   image: asset,
 });
 const hour = z.number().int().min(0).max(24);
-const amount = z.number().int().positive().max(10000000);
+const amount = z.number().positive().max(10000000).multipleOf(0.01);
 const docSchema = topic
   .extend({
     qualification: required,
@@ -114,7 +132,7 @@ const siteSchema = z
         return false;
       }
     }),
-    currency: z.enum(["NGN", "USD", "GHS", "ZAR", "KES"]),
+    currency: z.literal(currency),
     departments: z.array(topic).min(1),
     locations: z.array(topic).min(1),
     articles: z.array(topic),
@@ -224,7 +242,7 @@ export function seed(demo: boolean): State {
         visit: id,
         title: "Consultation",
         amount: d.fee,
-        currency: db.site.currency,
+        currency,
         status: i < 24 ? "Demo paid" : "Open",
         ...(i < 24 ? { paidAt: day + "T09:00:00Z" } : {}),
       });
@@ -524,7 +542,7 @@ export function apply(
           visit: a.id,
           status: "Open",
           amount: a.fee,
-          currency: db.site.currency,
+          currency,
         });
       db.appointments.unshift(a);
       notify(
@@ -623,7 +641,6 @@ export function apply(
       const s = siteSchema.parse(x.site);
       if (!admin) {
         s.zone = db.site.zone;
-        s.currency = siteSchema.shape.currency.parse(db.site.currency);
         s.prepay = db.site.prepay;
         s.open = db.site.open;
         s.close = db.site.close;
@@ -673,7 +690,7 @@ export function apply(
         patient: u.id,
         visit: "",
         amount: amount.parse(x.amount),
-        currency: db.site.currency,
+        currency,
         status: "Open",
       });
       notify(db, u.id, "A new invoice is available.");

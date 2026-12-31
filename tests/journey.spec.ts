@@ -33,6 +33,7 @@ test("patient books, moves and cancels a fictional visit", async ({ page }) => {
   await page.getByLabel("Contact number").fill("555 0100");
   await page.getByRole("checkbox").check();
   await page.getByText("Review appointment").click();
+  await expect(page.getByText("$20.00", { exact: true })).toBeVisible();
   await page.getByText("Confirm appointment").click();
   await expect(page.getByText("Appointment confirmed")).toBeVisible();
   const ref = await page.locator(".login strong").innerText();
@@ -73,3 +74,17 @@ for (const role of ["Super Administrator", "Doctor", "Patient"])
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page.getByText("Explore the portal")).toBeVisible();
   });
+
+test("admin overview, billing and site settings show US dollars", async ({
+  page,
+}) => {
+  await page.goto("/portal");
+  await page.getByRole("button", { name: /^Super Administrator / }).click();
+  await expect(page.locator(".desk")).toContainText(/\$[\d,]+\.00/);
+  await page.goto("/portal/billing");
+  await expect(page.getByLabel("Amount (USD)")).toBeVisible();
+  await expect(page.locator(".desk")).toContainText("$20.00");
+  await page.goto("/portal/cms");
+  await page.getByText("Appointment policy", { exact: true }).click();
+  await expect(page.getByLabel("Currency")).toHaveValue("US Dollar (USD)");
+});

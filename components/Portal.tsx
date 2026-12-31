@@ -664,7 +664,13 @@ function Billing({ v, send, m }: P) {
             </label>
             <label>
               Amount ({v.site.currency})
-              <input type="number" min={1} required name="amount" />
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                name="amount"
+              />
             </label>
           </div>
           <div className="actions">
@@ -677,7 +683,7 @@ function Billing({ v, send, m }: P) {
                   ["Invoice", "Amount", "Currency", "Status"],
                   ...v.invoices.map((b) => [
                     b.id,
-                    String(b.amount),
+                    b.amount.toFixed(2),
                     b.currency,
                     b.status,
                   ]),
@@ -703,12 +709,12 @@ function Billing({ v, send, m }: P) {
               </small>
             </div>
             <span>
-              {money(b.amount, { ...v.site, currency: b.currency })}
+              {money(b.amount, b)}
               <small>{b.status}</small>
             </span>
             {b.status === "Open" &&
               !staff &&
-              (v.pay || v.demo ? (
+              ((v.pay || v.demo) && b.currency === v.site.currency ? (
                 <button onClick={() => pay(b)} className="btn small">
                   {v.demo ? "Simulate payment" : "Pay online"}
                 </button>
@@ -726,7 +732,7 @@ function Billing({ v, send, m }: P) {
                       b.reference,
                       b.status,
                       b.paidAt,
-                      b.currency + " " + b.amount,
+                      b.currency + " " + b.amount.toFixed(2),
                     ].join("\n"),
                   )
                 }

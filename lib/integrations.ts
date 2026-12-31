@@ -14,7 +14,7 @@ import {
 import { actor, cookie, error, json, origin, rate } from "./api";
 import { store, demo, hasPay } from "./storage";
 import { saveFile, serveFile } from "./files";
-import { clock, isAdmin, plus } from "./model";
+import { cents, clock, currency, isAdmin, plus } from "./model";
 const env = process.env;
 export function signature(raw: Buffer, header: string, key: string) {
   const fields = header.split(",").map((s) => s.trim()),
@@ -42,7 +42,7 @@ export function verified(
   check(b);
   check(
     p.status === "success" &&
-      p.amount === b.amount * 100 &&
+      p.amount === cents(b.amount) &&
       p.currency === b.currency,
     "Payment did not match invoice.",
     409,
@@ -196,13 +196,18 @@ export async function integrations(req: Request) {
         cleanup(db);
         const b = byId(db.invoices, id);
         check(b.patient === user.id && b.status === "Open");
+        check(
+          b.currency === currency,
+          "Contact billing for this invoice.",
+          409,
+        );
         b.reference = "AW-" + uid();
         b.attempts = [...(b.attempts || []), b.reference];
         return b;
       });
       const data = await paystack("transaction/initialize", {
         email: user.email,
-        amount: bill.amount * 100,
+        amount: cents(bill.amount),
         currency: bill.currency,
         reference: bill.reference,
         callback_url: env.APP_ORIGIN + "/portal/billing",

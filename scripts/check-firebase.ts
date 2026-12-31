@@ -187,7 +187,24 @@ async function check() {
       }
       return;
     }
+    // Older profiles and visits store a fee without a currency. Never silently
+    // reprice them when deploying a new site currency.
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const fs = getFirestore(app);
+    const settings = await fs.doc("websiteSettings/current").get();
     const view = await readPublic();
+    if (
+      settings.exists &&
+      settings.get("site.currency") !== view.site.currency
+    ) {
+      for (const table of ["doctors", "appointments"]) {
+        if (!(await fs.collection(table).select().limit(1).get()).empty) {
+          console.error("Existing fees need review before switching to USD.");
+          throw Error("Review saved fees.");
+        }
+      }
+    }
+    console.log("Hospital billing currency:", view.site.currency);
     if (!view.doctors.length)
       console.warn("The Firebase directory has no enabled doctors yet.");
     console.log("Hospital public Firestore queries passed.");
